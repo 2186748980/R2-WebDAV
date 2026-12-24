@@ -149,15 +149,23 @@ function renderTrayItem(record) {
   const name = el("div", "tray-name", record.file.name);
   name.title = "目标：/" + record.target;
   const bar = el("div", "tray-bar");
+  bar.setAttribute("role", "progressbar");
+  bar.setAttribute("aria-valuemin", "0");
+  bar.setAttribute("aria-valuemax", "100");
+  bar.setAttribute("aria-valuenow", "0");
+  bar.setAttribute("aria-label", "上传进度：" + record.file.name);
   const fill = el("i");
   bar.append(fill);
   const status = el("div", "tray-status", "准备中…");
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-live", "polite");
   main.append(name, bar, status);
 
   const actions = el("div", "tray-actions");
   node.append(glyph, main, actions);
 
   record.bar = fill;
+  record.barBox = bar;
   record.statusText = status;
   record.actions = actions;
   renderActions(record);
@@ -192,7 +200,11 @@ function renderActions(record) {
 
 function setTrayStatus(record, text, percent) {
   record.statusText.textContent = text;
-  if (percent !== undefined) record.bar.style.width = Math.min(100, Math.max(0, percent)) + "%";
+  if (percent !== undefined) {
+    const value = Math.min(100, Math.max(0, Math.round(percent)));
+    record.bar.style.width = value + "%";
+    record.barBox?.setAttribute("aria-valuenow", String(value));
+  }
 }
 
 async function waitIfPaused(record) {

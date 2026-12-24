@@ -18,10 +18,8 @@
     var meta = document.querySelector('meta[name="theme-color"]');
     var setting = localStorage.getItem("r2dav.theme");
     var dark = setting === "dark" || (setting !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    if (dark) {
-      document.documentElement.dataset.theme = "dark";
-      if (meta) meta.content = "#0e1116";
-    }
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    if (meta) meta.content = dark ? "#0e1116" : "#f4f6f8";
   } catch (error) { /* private mode: stay on defaults */ }
 })();
 </script>

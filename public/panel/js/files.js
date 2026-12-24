@@ -273,9 +273,19 @@ function renderMessage(glyph, text, actions = [], hint = "") {
   nodes.state.classList.remove("hidden");
 }
 
+function openKeydown(event, item) {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  if (event.target.closest("input, button, a, select, textarea")) return;
+  event.preventDefault();
+  openEntry(item);
+}
+
 function buildRow(item) {
   const row = el("div", "file-row" + (state.selected.has(item.path) ? " selected" : ""));
   row.setAttribute("role", "listitem");
+  row.tabIndex = 0;
+  row.setAttribute("aria-label", item.name + (item.type === "directory" ? "，文件夹" : "，文件"));
+  row.addEventListener("keydown", (event) => openKeydown(event, item));
 
   const check = el("input");
   check.type = "checkbox";
@@ -322,6 +332,9 @@ function buildRow(item) {
 
 function buildGridCard(item) {
   const card = el("div", "grid-card" + (state.selected.has(item.path) ? " selected" : ""));
+  card.tabIndex = 0;
+  card.setAttribute("aria-label", item.name + (item.type === "directory" ? "，文件夹" : "，文件"));
+  card.addEventListener("keydown", (event) => openKeydown(event, item));
   const glyph = el("div", "grid-icon" + (item.type === "directory" ? " dir" : ""));
   glyph.innerHTML = icon(iconForItem(item), 34);
   const name = el("div", "grid-name", item.name);

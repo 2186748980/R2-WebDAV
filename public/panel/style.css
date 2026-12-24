@@ -1221,3 +1221,60 @@ code {
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---- audit fixes 2026-12-24 ---------------------------------- */
+/* Touch targets reach 44px on coarse pointers. */
+@media (pointer: coarse) {
+  .icon-btn, .icon-btn.sm { width: 44px; height: 44px; }
+  .seg button { min-height: 44px; min-width: 44px; padding: 10px 12px; }
+  .crumb { min-height: 44px; padding: 10px 12px; }
+  .menu .menu-item { min-height: 44px; }
+  .btn.sm { min-height: 44px; padding: 10px 14px; }
+  .cell-check, .head-check { min-width: 44px; min-height: 44px; padding: 0; margin: 0; }
+}
+/* Safe areas (viewport-fit=cover is set in index.html). */
+.topbar { padding-top: calc(8px + env(safe-area-inset-top)); }
+.sidebar { padding-top: calc(20px + env(safe-area-inset-top)); padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+.drawer-head { padding-top: calc(16px + env(safe-area-inset-top)); }
+.drawer-foot { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+.modal-foot { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+.main-foot { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+.tray { bottom: calc(18px + env(safe-area-inset-bottom)); }
+/* Search input 16px on touch/small screens stops iOS focus zoom. */
+@media (pointer: coarse), (max-width: 640px) {
+  .search-box input { font-size: 16px; padding: 7px 0; }
+  .select-sm { font-size: 16px; }
+}
+/* Drawer layer no longer blocks the list; outside-click close is
+   handled at document level in dialogs.js. */
+.drawer-layer { pointer-events: none; }
+.drawer-layer .drawer { pointer-events: auto; }
+/* One row height for skeleton and real rows. */
+:root { --file-row-h: 45px; }
+.file-row { min-height: var(--file-row-h); }
+.skeleton-row { height: calc(var(--file-row-h) - 1px); margin: 0 16px; border-bottom: 1px solid var(--border); border-radius: 0; }
+/* Files view: the list is the only scroller, no double scroll. */
+#view-files { height: calc(100dvh - var(--topbar-h) - env(safe-area-inset-top) - 72px); min-height: 0; overflow: hidden; }
+.file-list { min-height: 0; }
+.list-state { flex: none; overflow-y: auto; }
+/* Explicit theme wins over the system media fallback. */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+/* Mobile names clamp to two lines instead of reflowing row height. */
+@media (max-width: 640px) {
+  .cell-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    line-height: 1.35;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+  .file-row { grid-template-columns: 44px 26px minmax(0, 1fr) 44px; }
+  .tray { bottom: calc(10px + env(safe-area-inset-bottom)); }
+}
+.file-row:focus-visible, .grid-card:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+@media (max-width: 640px) { :root { --file-row-h: 49px; } }

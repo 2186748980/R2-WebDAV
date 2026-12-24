@@ -13,9 +13,11 @@ let active = null;
 let pendingClose = null;
 let drawerOpen = false;
 let drawerReturnFocus = null;
+let modalReturnFocus = null;
 
 export function showModal({ title, build, actions = [], danger = false, wide = false, compact = false, dismissOnBackdrop = true, onClose, ready }) {
   if (pendingClose) { clearTimeout(pendingClose); pendingClose = null; }
+  modalReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   closeModal(true);
   const box = el("div", "modal-box" + (wide ? " wide" : "") + (compact ? " compact" : "") + (danger ? " danger" : ""));
   box.setAttribute("role", "dialog");
@@ -86,6 +88,8 @@ function keyHandler(event) {
 
 function finishClose() {
   pendingClose = null;
+  if (modalReturnFocus && modalReturnFocus.isConnected) modalReturnFocus.focus();
+  modalReturnFocus = null;
   root.classList.add("hidden");
   root.classList.remove("closing");
   root.innerHTML = "";
@@ -123,6 +127,7 @@ export function showDrawer({ title, build, actions = [] }) {
   drawerRoot.innerHTML = "";
   const panel = el("aside", "drawer");
   panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-modal", "true");
   panel.setAttribute("aria-label", title);
   const head = el("div", "drawer-head");
   head.append(el("h3", null, title));
@@ -181,9 +186,14 @@ export function closeDrawer(immediate = false) {
   }, 210);
 }
 
-drawerRoot.addEventListener("mousedown", (event) => {
-  if (event.target === drawerRoot) closeDrawer();
-});
+// The layer is pointer-events:none so the list stays clickable; close on
+// any pointerdown outside the panel instead. The click still reaches the
+// list item underneath (close + act in one tap).
+document.addEventListener("pointerdown", (event) => {
+  if (!drawerOpen) return;
+  const panel = drawerRoot.querySelector(".drawer");
+  if (panel && !panel.contains(event.target)) closeDrawer();
+}, true);
 document.addEventListener("keydown", (event) => {
   if (!drawerOpen) return;
   if (event.key === "Escape") { closeDrawer(); return; }
