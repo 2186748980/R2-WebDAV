@@ -9,22 +9,16 @@ import { showModal, closeModal, showDrawer } from "./dialogs.js";
 
 // ---- Download ----------------------------------------------------------------
 
-// Download with real feedback: fetch the object, report success or the exact
-// failure, then hand the blob to the browser. Oversized files skip the blob
-// (memory) and fall back to a plain navigation download.
-const DOWNLOAD_BLOB_LIMIT = 512 * 1024 * 1024;
-
+// Download straight through the browser: a HEAD preflight keeps the exact
+// auth/not-found feedback, then a plain anchor hands the authenticated
+// /panel/api/download URL (Content-Disposition: attachment, streamed, Range
+// supported) to the browser's own download manager, which shows progress
+// immediately instead of waiting for a whole-file blob.
 export async function downloadFile(item) {
   if (item.type !== "file") return;
   const url = api.downloadUrl(item.path);
-  if (item.size > DOWNLOAD_BLOB_LIMIT) {
-    toast(`“${item.name}” 较大，已交由浏览器直接下载`, "info");
-    location.href = url;
-    return;
-  }
-  toast(`开始下载 “${item.name}”`, "info");
   try {
-    const response = await fetch(url, { credentials: "same-origin" });
+    const response = await fetch(url, { method: "HEAD", credentials: "same-origin" });
     if (response.status === 401) {
       toast("登录状态已失效，请重新登录后再下载", "error");
       return;
@@ -33,19 +27,21 @@ export async function downloadFile(item) {
       const reason = { 403: "没有下载权限", 404: "文件可能已被删除或改名" }[response.status] || "HTTP " + response.status;
       throw new ApiError(reason, response.status);
     }
-    const blob = await response.blob();
-    const objectUrl = URL.createObjectURL(blob);
-    const link = el("a");
-    link.href = objectUrl;
-    link.download = item.name;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
-    toast(`已下载 “${item.name}”`, "ok");
   } catch (error) {
-    if (!error.isAuth) toast(`下载失败：${error.message || "网络错误"}`, "error");
+    if (error instanceof ApiError) {
+      toast(`下载失败：${error.message}`, "error");
+      return;
+    }
+    // Preflight itself failed (network hiccup): still try the direct
+    // download, the browser will surface any real failure itself.
   }
+  const link = el("a");
+  link.href = url;
+  link.download = item.name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  toast(`已交由浏览器下载 “${item.name}”`, "info");
 }
 
 // ---- Type helpers --------------------------------------------------------------
