@@ -1278,3 +1278,25 @@ code {
 .file-row:focus-visible, .grid-card:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 @media (max-width: 640px) { :root { --file-row-h: 49px; } }
+
+/* WebDAV config on mobile: label on its own line, value full-width
+   (long URLs scroll horizontally instead of breaking mid-host),
+   copy button pinned right on the value row. Desktop unchanged. */
+@media (max-width: 640px) {
+  #view-webdav .kv {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 10px 0;
+  }
+  #view-webdav .kv > span:first-child { grid-column: 1 / -1; width: auto; }
+  #view-webdav .kv code {
+    min-width: 0;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+  }
+  #view-webdav .kv code::-webkit-scrollbar { display: none; }
+  #view-webdav .kv .btn, #view-webdav .kv .badge { justify-self: end; white-space: nowrap; }
+}
